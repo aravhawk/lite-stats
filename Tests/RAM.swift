@@ -25,5 +25,7 @@ class RAM: XCTestCase {
         XCTAssertEqual(ProcessSampler.bytesPerSecond(current: 1_000, previous: 1_000, elapsed: 3), 0)
         XCTAssertEqual(ProcessSampler.bytesPerSecond(current: 1_000, previous: 2_000, elapsed: 3), 0)
         XCTAssertEqual(ProcessSampler.bytesPerSecond(current: 4_000, previous: 1_000, elapsed: 0), 0)
+        XCTAssertEqual(ProcessSampler.bytesPerSecond(current: UInt64.max, previous: 0, elapsed: 1e-12), Int.max)
+        XCTAssertEqual(ProcessSampler.bytesPerSecond(current: 1_000_000_000_000, previous: 0, elapsed: 1e-300), Int.max)
     }
 }
