@@ -26,4 +26,29 @@ class RAM: XCTestCase {
         XCTAssertEqual(ProcessSampler.bytesPerSecond(current: 1_000, previous: 2_000, elapsed: 3), 0)
         XCTAssertEqual(ProcessSampler.bytesPerSecond(current: 4_000, previous: 1_000, elapsed: 0), 0)
     }
+
+    func testUnits_getReadableSpeed() throws {
+        XCTAssertEqual(Units(bytes: -5).getReadableSpeed(), "0 KB/s")
+        XCTAssertEqual(Units(bytes: 999).getReadableSpeed(), "0 KB/s")
+        XCTAssertEqual(Units(bytes: 1_000).getReadableSpeed(), "1 KB/s")
+        XCTAssertEqual(Units(bytes: 999_499).getReadableSpeed(), "999 KB/s")
+        XCTAssertEqual(Units(bytes: 999_999).getReadableSpeed(), "1.0 MB/s")
+        XCTAssertEqual(Units(bytes: 99_949_999).getReadableSpeed(), "99.9 MB/s")
+        XCTAssertEqual(Units(bytes: 99_999_999).getReadableSpeed(), "100 MB/s")
+        XCTAssertEqual(Units(bytes: 999_999_999).getReadableSpeed(), "1.0 GB/s")
+        XCTAssertEqual(Units(bytes: 999).getReadableSpeed(base: .bit), "8 Kb/s")
+        XCTAssertEqual(Units(bytes: 125_000_000).getReadableSpeed(base: .bit), "1.0 Gb/s")
+        XCTAssertEqual(Units(bytes: Int64.max).getReadableSpeed(base: .bit, omitUnits: true), String(format: "%.1f", Double(Int64.max) / 1e9 * 8))
+    }
+
+    func testDiskSize_getReadableMemory() throws {
+        XCTAssertEqual(DiskSize(-5_000_000_000).getReadableMemory(), "0 KB")
+        XCTAssertEqual(DiskSize(999).getReadableMemory(), "0 KB")
+        XCTAssertEqual(DiskSize(999_499).getReadableMemory(), "999 KB")
+        XCTAssertEqual(DiskSize(999_999).getReadableMemory(), "1 MB")
+        XCTAssertEqual(DiskSize(999_999_999).getReadableMemory(), "1.0 GB")
+        XCTAssertEqual(DiskSize(250_000_000_000).getReadableMemory(), "250.0 GB")
+        XCTAssertEqual(DiskSize(999_999_999_999).getReadableMemory(), "1.0 TB")
+        XCTAssertEqual(DiskSize(2_000_000_000_000).getReadableMemory(), "2.0 TB")
+    }
 }

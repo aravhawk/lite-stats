@@ -107,25 +107,24 @@ public struct Units {
         let stringBase = base == .byte ? "B" : "b"
         let multiplier: Double = base == .byte ? 1 : 8
         
-        switch bytes*Int64(multiplier) {
+        // thresholds sit where the rounded value would reach the next unit (e.g. 999.6 KB prints as 1.0 MB, not 1000 KB)
+        let (value, overflow) = max(bytes, 0).multipliedReportingOverflow(by: Int64(multiplier))
+        switch overflow ? Int64.max : value {
         case 0..<1_000:
             let unit = omitUnits ? "" : " K\(stringBase)/s"
             return "0\(unit)"
-        case 1_000..<(1_000 * 1_000):
+        case 1_000..<999_500:
             let unit = omitUnits ? "" : " K\(stringBase)/s"
             return String(format: "%.0f\(unit)", kilobytes*multiplier)
-        case 1_000..<(1_000 * 1_000 * 100):
+        case 999_500..<99_950_000:
             let unit = omitUnits ? "" : " M\(stringBase)/s"
             return String(format: "%.1f\(unit)", megabytes*multiplier)
-        case (1_000 * 1_000 * 100)..<(1_000 * 1_000 * 1_000):
+        case 99_950_000..<999_500_000:
             let unit = omitUnits ? "" : " M\(stringBase)/s"
             return String(format: "%.0f\(unit)", megabytes*multiplier)
-        case (1_000 * 1_000 * 1_000)...Int64.max:
+        default:
             let unit = omitUnits ? "" : " G\(stringBase)/s"
             return String(format: "%.1f\(unit)", gigabytes*multiplier)
-        default:
-            let unit = omitUnits ? "" : " K\(stringBase)/s"
-            return String(format: "%.0f\(unit)", kilobytes*multiplier)
         }
     }
     
@@ -175,19 +174,20 @@ public struct DiskSize {
     }
     
     public func getReadableMemory() -> String {
-        switch value {
+        // used space (size - free) can go negative when the free estimate includes purgeable space;
+        // thresholds sit where the rounded value would reach the next unit
+        let size = DiskSize(max(self.value, 0))
+        switch size.value {
         case 0..<1_000:
             return "0 KB"
-        case 1_000..<(1_000 * 1_000):
-            return String(format: "%.0f KB", kilobytes)
-        case 1_000..<(1_000 * 1_000 * 1_000):
-            return String(format: "%.0f MB", megabytes)
-        case 1_000..<(1_000 * 1_000 * 1_000 * 1_000):
-            return String(format: "%.1f GB", gigabytes)
-        case (1_000 * 1_000 * 1_000 * 1_000)...Int64.max:
-            return String(format: "%.1f TB", terabytes)
+        case 1_000..<999_500:
+            return String(format: "%.0f KB", size.kilobytes)
+        case 999_500..<999_500_000:
+            return String(format: "%.0f MB", size.megabytes)
+        case 999_500_000..<999_950_000_000:
+            return String(format: "%.1f GB", size.gigabytes)
         default:
-            return String(format: "%.0f KB", kilobytes)
+            return String(format: "%.1f TB", size.terabytes)
         }
     }
 }
