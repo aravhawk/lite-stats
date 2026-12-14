@@ -194,7 +194,10 @@ public final class ProcessSampler {
 
     public static func bytesPerSecond(current: UInt64, previous: UInt64, elapsed: TimeInterval) -> Int {
         guard current > previous, elapsed > 0 else { return 0 }
-        return saturatingInt(UInt64(Double(current - previous) / elapsed))
+        let rate = Double(current - previous) / elapsed
+        // UInt64(Double) traps for values >= 2^64 (a tiny `elapsed` can produce that), so clamp in Double space.
+        guard rate < Double(Int.max) else { return Int.max }
+        return saturatingInt(UInt64(rate))
     }
 
     private func sampleProcessesLocked(now: TimeInterval) -> [RawSnapshot] {
